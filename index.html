@@ -101,13 +101,14 @@
   .btn-nav-cta:hover{background:var(--gold-bright);}
   .menu-toggle{display:none;background:none;border:1px solid var(--hair);color:var(--paper);width:42px;height:42px;border-radius:2px;cursor:pointer;}
   @media (max-width:920px){
+    header{background:var(--ink);backdrop-filter:none;} /* a blurred header would trap the full-page menu inside it */
     nav.links{
       position:fixed;top:73px;left:0;right:0;bottom:0;
       background:var(--ink);flex-direction:column;justify-content:flex-start;
       padding:40px 28px;gap:26px;
-      transform:translateX(100%);transition:transform .35s ease;
+      overflow-y:auto;visibility:hidden;opacity:0;transform:translateY(-12px);transition:transform .25s ease,opacity .25s ease,visibility .25s;
     }
-    nav.links.open{transform:translateX(0);}
+    nav.links.open{visibility:visible;opacity:1;transform:none;}
     nav.links a{font-size:16px;}
     .menu-toggle{display:block;}
   }
@@ -379,7 +380,7 @@
       <a href="#capabilities">Portfolio</a>
       <a href="https://mail.google.com/mail/?view=cm&fs=1&to=leileeannabut@gmail.com&su=Let%27s%20Work%20Together" target="_blank" rel="noopener" class="btn-nav-cta">Inquire</a>
     </nav>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+    <button class="menu-toggle" id="menuToggle" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
   </div>
 </header>
 
@@ -393,7 +394,7 @@
       <div class="cta-row">
         <a href="https://mail.google.com/mail/?view=cm&fs=1&to=leileeannabut@gmail.com&su=Let%27s%20Work%20Together" target="_blank" rel="noopener" class="btn btn-gold">Inquire About My Services</a>
         <a href="/resume.pdf" download="Lei_Grospe_Abut_CV.pdf" class="btn btn-outline">Download CV</a>
-        <a href="#portfolio" class="btn btn-outline">View Portfolio</a>
+        <a href="#capabilities" class="btn btn-outline">View Portfolio</a>
       </div>
     </div>
     <div class="hero-photo-wrap">
@@ -840,10 +841,20 @@
 
   const menuToggle = document.getElementById('menuToggle');
   const navLinks = document.getElementById('navLinks');
-  menuToggle.addEventListener('click', () => {
-    navLinks.classList.toggle('open');
-  });
-  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+  const setMenu = (open) => {
+    navLinks.classList.toggle('open', open);
+    menuToggle.setAttribute('aria-expanded', open);
+  };
+  menuToggle.addEventListener('click', () => setMenu(!navLinks.classList.contains('open')));
+  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+
+  // "Download CV" shows only while public/resume.pdf is really there: without it, visitors would save a web page.
+  const cvLinks = document.querySelectorAll('a[href="/resume.pdf"]');
+  cvLinks.forEach(a => { a.hidden = true; a.style.display = 'none'; });
+  fetch('/resume.pdf', { method: 'HEAD' }).then(r => {
+    if (r.ok && /pdf/i.test(r.headers.get('content-type') || '')) cvLinks.forEach(a => { a.hidden = false; a.style.display = ''; });
+  }).catch(() => {});
 
   const tabs = document.querySelectorAll('.folder-tab');
   tabs.forEach(tab => {
